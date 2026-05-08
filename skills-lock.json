@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "skills": {
+    "git-commit-style-per-feature": {
+      "source": "jascodes/skills",
+      "sourceType": "github",
+      "computedHash": "c254200f5fee1a2ed8370771a55440bd743731235762379fb6de072992e71246"
+    }
+  }
+}
