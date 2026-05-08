@@ -1,0 +1,98 @@
+name: Update Cask
+
+on:
+  repository_dispatch:
+    types:
+      - update-cask
+  workflow_dispatch:
+    inputs:
+      app:
+        required: true
+      version:
+        required: true
+      build:
+        required: true
+      sha256:
+        required: true
+      url:
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  update-cask:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Normalize payload
+        id: payload
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_APP: ${{ github.event.client_payload.app }}
+          DISPATCH_VERSION: ${{ github.event.client_payload.version }}
+          DISPATCH_BUILD: ${{ github.event.client_payload.build }}
+          DISPATCH_SHA256: ${{ github.event.client_payload.sha256 }}
+          DISPATCH_URL: ${{ github.event.client_payload.url }}
+          INPUT_APP: ${{ github.event.inputs.app }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          INPUT_BUILD: ${{ github.event.inputs.build }}
+          INPUT_SHA256: ${{ github.event.inputs.sha256 }}
+          INPUT_URL: ${{ github.event.inputs.url }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            app="$INPUT_APP"
+            version="$INPUT_VERSION"
+            build="$INPUT_BUILD"
+            sha256="$INPUT_SHA256"
+            url="$INPUT_URL"
+          else
+            app="$DISPATCH_APP"
+            version="$DISPATCH_VERSION"
+            build="$DISPATCH_BUILD"
+            sha256="$DISPATCH_SHA256"
+            url="$DISPATCH_URL"
+          fi
+
+          {
+            echo "app=$app"
+            echo "version=$version"
+            echo "build=$build"
+            echo "sha256=$sha256"
+            echo "url=$url"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Run tests
+        run: ruby test/update_cask_test.rb
+
+      - name: Update cask
+        run: >
+          ruby scripts/update_cask.rb
+          "${{ steps.payload.outputs.app }}"
+          "${{ steps.payload.outputs.version }}"
+          "${{ steps.payload.outputs.build }}"
+          "${{ steps.payload.outputs.sha256 }}"
+          "${{ steps.payload.outputs.url }}"
+
+      - name: Validate changed cask syntax
+        run: ruby -c "Casks/${{ steps.payload.outputs.app }}.rb"
+
+      - name: Commit and push changes
+        env:
+          APP: ${{ steps.payload.outputs.app }}
+          VERSION: ${{ steps.payload.outputs.version }}
+          BUILD: ${{ steps.payload.outputs.build }}
+        run: |
+          if [ -z "$(git status --porcelain "Casks/${APP}.rb")" ]; then
+            echo "No cask changes to commit."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "Casks/${APP}.rb"
+          git commit -m "Update ${APP} to ${VERSION}+${BUILD}"
+          git push
