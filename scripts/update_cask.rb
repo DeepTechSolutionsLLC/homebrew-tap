@@ -4,7 +4,7 @@
 require "fileutils"
 require "open3"
 
-APPS = {
+PRODUCTION_APPS = {
   "deep-display" => {
     path: "Casks/deep-display.rb",
     token: "deep-display",
@@ -17,6 +17,25 @@ APPS = {
   }
 }.freeze
 
+TEST_APPS = {
+  "tap-test-app" => {
+    path: "Casks/tap-test-app.rb",
+    token: "tap-test-app",
+    name: "Tap Test App",
+    desc: "Temporary cask used by update_cask.rb tests",
+    homepage: "https://github.com/DTLLC/tap-test-app",
+    verified: "github.com/DTLLC/tap-test-app/",
+    app_bundle: "Tap Test App.app",
+    url_prefix: "https://github.com/DTLLC/tap-test-app/releases/download/"
+  }
+}.freeze
+
+def apps
+  return PRODUCTION_APPS.merge(TEST_APPS) if ENV["UPDATE_CASK_TEST_APP"] == "1"
+
+  PRODUCTION_APPS
+end
+
 def usage
   "Usage: scripts/update_cask.rb <app> <version> <build> <sha256> <url>"
 end
@@ -28,7 +47,7 @@ def abort_with(message)
 end
 
 def validate!(app, version, build, sha256, url)
-  config = APPS[app]
+  config = apps[app]
   abort_with("Unsupported app: #{app}") unless config
   abort_with("Invalid version: #{version}") unless version.match?(/\A\d+\.\d+\.\d+\z/)
   abort_with("Invalid build: #{build}") unless build.match?(/\A\d+\z/)

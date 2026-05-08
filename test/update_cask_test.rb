@@ -6,12 +6,14 @@ require "tmpdir"
 require "minitest/autorun"
 
 class UpdateCaskTest < Minitest::Test
+  TEST_APP = "tap-test-app"
   SAMPLE_SHA = "a" * 64
   UPDATED_SHA = "b" * 64
-  SAMPLE_URL = "https://github.com/DTLLC/deep-display/releases/download/v1.2.3/Deep-Display-latest.dmg"
-  UPDATED_URL = "https://github.com/DTLLC/deep-display/releases/download/v1.2.4/Deep-Display-latest.dmg"
+  SAMPLE_URL = "https://github.com/DTLLC/tap-test-app/releases/download/v1.2.3/Tap-Test-App-latest.dmg"
+  UPDATED_URL = "https://github.com/DTLLC/tap-test-app/releases/download/v1.2.4/Tap-Test-App-latest.dmg"
 
   def setup
+    @repo_root = File.expand_path("..", __dir__)
     @tmpdir = Dir.mktmpdir("homebrew-tap-test")
     FileUtils.mkdir_p(File.join(@tmpdir, "scripts"))
     FileUtils.cp(File.expand_path("../scripts/update_cask.rb", __dir__), File.join(@tmpdir, "scripts/update_cask.rb"))
@@ -19,25 +21,26 @@ class UpdateCaskTest < Minitest::Test
 
   def teardown
     FileUtils.remove_entry(@tmpdir)
+    refute File.exist?(File.join(@repo_root, "Casks/tap-test-app.rb")), "Test cask leaked into the project Casks directory"
   end
 
-  def test_creates_and_updates_deep_display_cask
-    run_update("deep-display", "1.2.3", "45", SAMPLE_SHA, SAMPLE_URL)
+  def test_creates_and_updates_test_cask_in_temp_repo
+    run_update(TEST_APP, "1.2.3", "45", SAMPLE_SHA, SAMPLE_URL)
 
-    cask_path = File.join(@tmpdir, "Casks/deep-display.rb")
+    cask_path = File.join(@tmpdir, "Casks/tap-test-app.rb")
     assert File.exist?(cask_path), "Expected #{cask_path} to exist"
 
     content = File.read(cask_path)
     assert_includes content, 'version "1.2.3,45"'
     assert_includes content, "sha256 \"#{SAMPLE_SHA}\""
     assert_includes content, SAMPLE_URL
-    assert_includes content, 'verified: "github.com/DTLLC/deep-display/"'
-    assert_includes content, 'app "Deep Display.app"'
+    assert_includes content, 'verified: "github.com/DTLLC/tap-test-app/"'
+    assert_includes content, 'app "Tap Test App.app"'
 
-    run_update("deep-display", "1.2.4", "46", UPDATED_SHA, UPDATED_URL)
+    run_update(TEST_APP, "1.2.4", "46", UPDATED_SHA, UPDATED_URL)
 
     updated = File.read(cask_path)
-    assert_equal 1, updated.scan(/^cask "deep-display" do$/).length
+    assert_equal 1, updated.scan(/^cask "tap-test-app" do$/).length
     assert_includes updated, 'version "1.2.4,46"'
     assert_includes updated, "sha256 \"#{UPDATED_SHA}\""
     assert_includes updated, UPDATED_URL
@@ -49,27 +52,33 @@ class UpdateCaskTest < Minitest::Test
     assert_update_fails("other-app", "1.2.3", "45", SAMPLE_SHA, SAMPLE_URL, "Unsupported app")
   end
 
+  def test_rejects_test_app_without_test_environment
+    output, status = Open3.capture2e("ruby", "scripts/update_cask.rb", TEST_APP, "1.2.3", "45", SAMPLE_SHA, SAMPLE_URL, chdir: @tmpdir)
+    refute status.success?, output
+    assert_includes output, "Unsupported app"
+  end
+
   def test_rejects_invalid_version
-    assert_update_fails("deep-display", "1.2", "45", SAMPLE_SHA, SAMPLE_URL, "Invalid version")
+    assert_update_fails(TEST_APP, "1.2", "45", SAMPLE_SHA, SAMPLE_URL, "Invalid version")
   end
 
   def test_rejects_invalid_build
-    assert_update_fails("deep-display", "1.2.3", "abc", SAMPLE_SHA, SAMPLE_URL, "Invalid build")
+    assert_update_fails(TEST_APP, "1.2.3", "abc", SAMPLE_SHA, SAMPLE_URL, "Invalid build")
   end
 
   def test_rejects_invalid_sha256
-    assert_update_fails("deep-display", "1.2.3", "45", "A" * 64, SAMPLE_URL, "Invalid sha256")
+    assert_update_fails(TEST_APP, "1.2.3", "45", "A" * 64, SAMPLE_URL, "Invalid sha256")
   end
 
   def test_rejects_invalid_url
-    url = "https://github.com/DTLLC/other/releases/download/v1.2.3/Deep-Display-latest.dmg"
-    assert_update_fails("deep-display", "1.2.3", "45", SAMPLE_SHA, url, "Invalid url")
+    url = "https://github.com/DTLLC/other/releases/download/v1.2.3/Tap-Test-App-latest.dmg"
+    assert_update_fails(TEST_APP, "1.2.3", "45", SAMPLE_SHA, url, "Invalid url")
   end
 
   def test_generated_cask_passes_ruby_syntax_check
-    run_update("deep-display", "1.2.3", "45", SAMPLE_SHA, SAMPLE_URL)
+    run_update(TEST_APP, "1.2.3", "45", SAMPLE_SHA, SAMPLE_URL)
 
-    output, status = Open3.capture2e("ruby", "-c", File.join(@tmpdir, "Casks/deep-display.rb"))
+    output, status = Open3.capture2e("ruby", "-c", File.join(@tmpdir, "Casks/tap-test-app.rb"))
     assert status.success?, output
     assert_includes output, "Syntax OK"
   end
@@ -77,14 +86,18 @@ class UpdateCaskTest < Minitest::Test
   private
 
   def run_update(*args)
-    output, status = Open3.capture2e("ruby", "scripts/update_cask.rb", *args, chdir: @tmpdir)
+    output, status = Open3.capture2e(test_env, "ruby", "scripts/update_cask.rb", *args, chdir: @tmpdir)
     assert status.success?, output
     output
   end
 
   def assert_update_fails(*args, expected_error)
-    output, status = Open3.capture2e("ruby", "scripts/update_cask.rb", *args, chdir: @tmpdir)
+    output, status = Open3.capture2e(test_env, "ruby", "scripts/update_cask.rb", *args, chdir: @tmpdir)
     refute status.success?, output
     assert_includes output, expected_error
+  end
+
+  def test_env
+    { "UPDATE_CASK_TEST_APP" => "1" }
   end
 end
