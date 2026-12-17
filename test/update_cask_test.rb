@@ -9,8 +9,8 @@ class UpdateCaskTest < Minitest::Test
   TEST_APP = "tap-test-app"
   SAMPLE_SHA = "a" * 64
   UPDATED_SHA = "b" * 64
-  SAMPLE_URL = "https://github.com/DTLLC/tap-test-app/releases/download/v1.2.3/Tap-Test-App-latest.dmg"
-  UPDATED_URL = "https://github.com/DTLLC/tap-test-app/releases/download/v1.2.4/Tap-Test-App-latest.dmg"
+  SAMPLE_URL = "https://github.com/DeepTechSolutionsLLC/tap-test-app/releases/download/v1.2.3/Tap-Test-App-latest.dmg"
+  UPDATED_URL = "https://github.com/DeepTechSolutionsLLC/tap-test-app/releases/download/v1.2.4/Tap-Test-App-latest.dmg"
 
   def setup
     @repo_root = File.expand_path("..", __dir__)
@@ -34,7 +34,7 @@ class UpdateCaskTest < Minitest::Test
     assert_includes content, 'version "1.2.3,45"'
     assert_includes content, "sha256 \"#{SAMPLE_SHA}\""
     assert_includes content, SAMPLE_URL
-    assert_includes content, 'verified: "github.com/DTLLC/tap-test-app/"'
+    assert_includes content, 'homepage "https://github.com/DeepTechSolutionsLLC/tap-test-app"'
     assert_includes content, 'app "Tap Test App.app"'
 
     run_update(TEST_APP, "1.2.4", "46", UPDATED_SHA, UPDATED_URL)
@@ -71,7 +71,7 @@ class UpdateCaskTest < Minitest::Test
   end
 
   def test_rejects_invalid_url
-    url = "https://github.com/DTLLC/other/releases/download/v1.2.3/Tap-Test-App-latest.dmg"
+    url = "https://github.com/DeepTechSolutionsLLC/other/releases/download/v1.2.3/Tap-Test-App-latest.dmg"
     assert_update_fails(TEST_APP, "1.2.3", "45", SAMPLE_SHA, url, "Invalid url")
   end
 

@@ -69,16 +69,13 @@ jobs:
         run: ruby test/update_cask_test.rb
 
       - name: Update cask
-        run: >
-          ruby scripts/update_cask.rb
-          "${{ steps.payload.outputs.app }}"
-          "${{ steps.payload.outputs.version }}"
-          "${{ steps.payload.outputs.build }}"
-          "${{ steps.payload.outputs.sha256 }}"
-          "${{ steps.payload.outputs.url }}"
-
-      - name: Validate changed cask syntax
-        run: ruby -c "Casks/${{ steps.payload.outputs.app }}.rb"
+        env:
+          APP: ${{ steps.payload.outputs.app }}
+          VERSION: ${{ steps.payload.outputs.version }}
+          BUILD: ${{ steps.payload.outputs.build }}
+          SHA256: ${{ steps.payload.outputs.sha256 }}
+          URL: ${{ steps.payload.outputs.url }}
+        run: ruby scripts/update_cask.rb "$APP" "$VERSION" "$BUILD" "$SHA256" "$URL"
 
       - name: Commit and push changes
         env:

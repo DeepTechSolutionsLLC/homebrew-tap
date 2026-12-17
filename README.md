@@ -5,13 +5,13 @@ This is the public Homebrew tap for DeepTech Solutions FZE LLC open-source proje
 ## Install Deep Display
 
 ```sh
-brew install --cask dtllc/tap/deep-display
+brew install --cask deeptechsolutionsllc/tap/deep-display
 ```
 
 Alternative:
 
 ```sh
-brew tap dtllc/tap
+brew tap deeptechsolutionsllc/tap
 brew install --cask deep-display
 ```
 
@@ -32,9 +32,9 @@ The app release workflow sends the complete release asset URL as `client_payload
 Example dispatch from an app repository:
 
 ```sh
-RELEASE_ASSET_URL="https://github.com/DTLLC/deep-display/releases/download/${RELEASE_TAG}/Deep-Display-latest.dmg"
+RELEASE_ASSET_URL="https://github.com/DeepTechSolutionsLLC/deep-display/releases/download/${RELEASE_TAG}/Deep-Display-latest.dmg"
 
-gh api repos/DTLLC/homebrew-tap/dispatches \
+gh api repos/DeepTechSolutionsLLC/homebrew-tap/dispatches \
   -f event_type=update-cask \
   -f client_payload[app]=deep-display \
   -f client_payload[version]="${DEEPDISPLAY_MARKETING_VERSION}" \
@@ -43,7 +43,7 @@ gh api repos/DTLLC/homebrew-tap/dispatches \
   -f client_payload[url]="${RELEASE_ASSET_URL}"
 ```
 
-App repositories should store `HOMEBREW_TAP_DISPATCH_TOKEN`. That token should be a fine-grained personal access token scoped to `DTLLC/homebrew-tap`.
+App repositories should store `HOMEBREW_TAP_DISPATCH_TOKEN`. That token should be a fine-grained personal access token scoped to `DeepTechSolutionsLLC/homebrew-tap`.
 
 Required token permissions:
 
