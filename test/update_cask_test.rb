@@ -52,6 +52,38 @@ class UpdateCaskTest < Minitest::Test
     assert_update_fails("other-app", "1.2.3", "45", SAMPLE_SHA, SAMPLE_URL, "Unsupported app")
   end
 
+  def test_tailremote_release_and_replays
+    app = "deep-tailremote"
+    url = "https://github.com/DeepTechSolutionsLLC/deep-tailremote/releases/download/v2.2.0-build.9/DeepTailRemote-2.2.0-arm64.dmg"
+    path = File.join(@tmpdir, "Casks/deep-tailremote.rb")
+    assert_update_fails(app, "2.2.0", "0", SAMPLE_SHA, url.sub("build.9", "build.0"), "Invalid build")
+    assert_update_fails(app, "2.2.0", "9", SAMPLE_SHA, url.sub("DeepTailRemote-", "TailRemote-"), "Release URL does not match")
+    assert_update_fails(app, "2.2.0", "10", SAMPLE_SHA, url, "Release URL does not match")
+    assert_update_fails(app, "2.2.0", "9", SAMPLE_SHA, url.sub("arm64", "intel"), "Release URL does not match")
+    run_update(app, "2.2.0", "9", SAMPLE_SHA, url)
+    content = File.read(path)
+    assert_includes content, 'cask "deep-tailremote"'
+    assert_includes content, 'name "DeepTailRemote"'
+    assert_includes content, 'app "DeepTailRemote.app"'
+    assert_includes content, 'depends_on arch: :arm64'
+    assert_includes content, 'binary "#{appdir}/DeepTailRemote.app/Contents/MacOS/TailRemote", target: "tailremote"'
+    assert_includes content, 'launchctl: "solutions.deeptech.tailremote.daemon"'
+    assert_includes content, '"solutions.deeptech.tailremote"'
+
+    next_url = url.sub("build.9", "build.10")
+    run_update(app, "2.2.0", "10", UPDATED_SHA, next_url)
+    updated = File.read(path)
+    assert_includes updated, 'version "2.2.0,10"'
+    assert_includes updated, next_url
+    assert_includes updated, UPDATED_SHA
+    run_update(app, "2.2.0", "10", UPDATED_SHA, next_url)
+    assert_update_fails(app, "2.2.0", "9", SAMPLE_SHA, url, "Refusing to downgrade")
+    assert_update_fails(app, "2.2.0", "0", SAMPLE_SHA, url.sub("build.9", "build.0"), "Invalid build")
+    assert_update_fails(app, "2.2.0", "9", SAMPLE_SHA, url.sub("DeepTailRemote-", "TailRemote-"), "Release URL does not match")
+    assert_update_fails(app, "2.2.0", "10", SAMPLE_SHA, next_url, "different checksum")
+    assert_equal updated, File.read(path)
+  end
+
   def test_rejects_test_app_without_test_environment
     output, status = Open3.capture2e("ruby", "scripts/update_cask.rb", TEST_APP, "1.2.3", "45", SAMPLE_SHA, SAMPLE_URL, chdir: @tmpdir)
     refute status.success?, output
