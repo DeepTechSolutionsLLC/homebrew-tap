@@ -5,14 +5,14 @@ require "fileutils"
 require "open3"
 
 PRODUCTION_APPS = {
-  "deep-tailremote" => {
-    path: "Casks/deep-tailremote.rb",
-    token: "deep-tailremote",
-    name: "DeepTailRemote",
+  "deep-remote-viewer" => {
+    path: "Casks/deep-remote-viewer.rb",
+    token: "deep-remote-viewer",
+    name: "Deep Remote Viewer",
     desc: "Peer-to-peer remote desktop host for Tailscale and local networks",
-    homepage: "https://github.com/DeepTechSolutionsLLC/deep-tailremote",
-    app_bundle: "DeepTailRemote.app",
-    url_prefix: "https://github.com/DeepTechSolutionsLLC/deep-tailremote/releases/download/"
+    homepage: "https://github.com/DeepTechSolutionsLLC/deep-remote-viewer",
+    app_bundle: "Deep Remote Viewer.app",
+    url_prefix: "https://github.com/DeepTechSolutionsLLC/deep-remote-viewer/releases/download/"
   },
   "deep-display" => {
     path: "Casks/deep-display.rb",
@@ -62,13 +62,13 @@ def validate!(app, version, build, sha256, url)
   abort_with("Invalid url: #{url}") unless url.start_with?(config.fetch(:url_prefix)) &&
     url.delete_prefix(config.fetch(:url_prefix)).match?(%r{\Av[0-9.]+(?:-build\.\d+)?/[A-Za-z0-9._-]+\.dmg\z})
 
-  validate_tailremote!(config, version, build, sha256, url) if app == "deep-tailremote"
+  validate_drv!(config, version, build, sha256, url) if app == "deep-remote-viewer"
   config
 end
 
-def validate_tailremote!(config, version, build, sha256, url)
+def validate_drv!(config, version, build, sha256, url)
   abort_with("Invalid build: #{build}") unless build.match?(/\A[1-9]\d*\z/)
-  expected = "#{config.fetch(:url_prefix)}v#{version}-build.#{build}/DeepTailRemote-#{version}-arm64.dmg"
+  expected = "#{config.fetch(:url_prefix)}v#{version}-build.#{build}/DeepRemoteViewer-#{version}-arm64.dmg"
   abort_with("Release URL does not match version and build") unless url == expected
   path = config.fetch(:path)
   return unless File.exist?(path)
@@ -77,16 +77,16 @@ def validate_tailremote!(config, version, build, sha256, url)
   previous = current[/^  version "(\d+\.\d+\.\d+,\d+)"$/, 1]
   abort_with("Missing current cask version") unless previous
   order = "#{version},#{build}".split(/[.,]/).map(&:to_i) <=> previous.split(/[.,]/).map(&:to_i)
-  abort_with("Refusing to downgrade DeepTailRemote") if order.negative?
+  abort_with("Refusing to downgrade Deep Remote Viewer") if order.negative?
   if order.zero? && current[/^  sha256 "(\h+)"$/, 1] != sha256
     abort_with("Refusing a different checksum for the same build")
   end
 end
 
 def cask_template(config, version, build, sha256, url)
-  if config.fetch(:token) == "deep-tailremote"
+  if config.fetch(:token) == "deep-remote-viewer"
     return <<~RUBY
-      cask "deep-tailremote" do
+      cask "deep-remote-viewer" do
         version "#{version},#{build}"
         sha256 "#{sha256}"
 
@@ -99,10 +99,10 @@ def cask_template(config, version, build, sha256, url)
         depends_on macos: :ventura
 
         app "#{config.fetch(:app_bundle)}"
-        binary "\#{appdir}/DeepTailRemote.app/Contents/MacOS/TailRemote", target: "tailremote"
+        binary "\#{appdir}/Deep Remote Viewer.app/Contents/MacOS/DeepRemoteViewer", target: "drv"
 
-        uninstall launchctl: "solutions.deeptech.tailremote.daemon",
-                  quit:      "solutions.deeptech.tailremote"
+        uninstall launchctl: "solutions.deeptech.remoteviewer.daemon",
+                  quit:      "solutions.deeptech.remoteviewer"
       end
     RUBY
   end
@@ -146,7 +146,7 @@ path = config.fetch(:path)
 
 FileUtils.mkdir_p(File.dirname(path))
 
-if File.exist?(path) && app != "deep-tailremote"
+if File.exist?(path) && app != "deep-remote-viewer"
   update_existing_cask(path, version, build, sha256, url)
 else
   File.write(path, cask_template(config, version, build, sha256, url))

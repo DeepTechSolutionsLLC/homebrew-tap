@@ -52,23 +52,23 @@ class UpdateCaskTest < Minitest::Test
     assert_update_fails("other-app", "1.2.3", "45", SAMPLE_SHA, SAMPLE_URL, "Unsupported app")
   end
 
-  def test_tailremote_release_and_replays
-    app = "deep-tailremote"
-    url = "https://github.com/DeepTechSolutionsLLC/deep-tailremote/releases/download/v2.2.0-build.9/DeepTailRemote-2.2.0-arm64.dmg"
-    path = File.join(@tmpdir, "Casks/deep-tailremote.rb")
+  def test_drv_release_and_replays
+    app = "deep-remote-viewer"
+    url = "https://github.com/DeepTechSolutionsLLC/deep-remote-viewer/releases/download/v2.2.0-build.9/DeepRemoteViewer-2.2.0-arm64.dmg"
+    path = File.join(@tmpdir, "Casks/deep-remote-viewer.rb")
     assert_update_fails(app, "2.2.0", "0", SAMPLE_SHA, url.sub("build.9", "build.0"), "Invalid build")
-    assert_update_fails(app, "2.2.0", "9", SAMPLE_SHA, url.sub("DeepTailRemote-", "TailRemote-"), "Release URL does not match")
+    assert_update_fails(app, "2.2.0", "9", SAMPLE_SHA, url.sub("DeepRemoteViewer-", "OtherApp-"), "Release URL does not match")
     assert_update_fails(app, "2.2.0", "10", SAMPLE_SHA, url, "Release URL does not match")
     assert_update_fails(app, "2.2.0", "9", SAMPLE_SHA, url.sub("arm64", "intel"), "Release URL does not match")
     run_update(app, "2.2.0", "9", SAMPLE_SHA, url)
     content = File.read(path)
-    assert_includes content, 'cask "deep-tailremote"'
-    assert_includes content, 'name "DeepTailRemote"'
-    assert_includes content, 'app "DeepTailRemote.app"'
+    assert_includes content, 'cask "deep-remote-viewer"'
+    assert_includes content, 'name "Deep Remote Viewer"'
+    assert_includes content, 'app "Deep Remote Viewer.app"'
     assert_includes content, 'depends_on arch: :arm64'
-    assert_includes content, 'binary "#{appdir}/DeepTailRemote.app/Contents/MacOS/TailRemote", target: "tailremote"'
-    assert_includes content, 'launchctl: "solutions.deeptech.tailremote.daemon"'
-    assert_includes content, '"solutions.deeptech.tailremote"'
+    assert_includes content, 'binary "#{appdir}/Deep Remote Viewer.app/Contents/MacOS/DeepRemoteViewer", target: "drv"'
+    assert_includes content, 'launchctl: "solutions.deeptech.remoteviewer.daemon"'
+    assert_includes content, '"solutions.deeptech.remoteviewer"'
 
     next_url = url.sub("build.9", "build.10")
     run_update(app, "2.2.0", "10", UPDATED_SHA, next_url)
@@ -79,7 +79,7 @@ class UpdateCaskTest < Minitest::Test
     run_update(app, "2.2.0", "10", UPDATED_SHA, next_url)
     assert_update_fails(app, "2.2.0", "9", SAMPLE_SHA, url, "Refusing to downgrade")
     assert_update_fails(app, "2.2.0", "0", SAMPLE_SHA, url.sub("build.9", "build.0"), "Invalid build")
-    assert_update_fails(app, "2.2.0", "9", SAMPLE_SHA, url.sub("DeepTailRemote-", "TailRemote-"), "Release URL does not match")
+    assert_update_fails(app, "2.2.0", "9", SAMPLE_SHA, url.sub("DeepRemoteViewer-", "OtherApp-"), "Release URL does not match")
     assert_update_fails(app, "2.2.0", "10", SAMPLE_SHA, next_url, "different checksum")
     assert_equal updated, File.read(path)
   end
